@@ -11,21 +11,27 @@ async function directus(path, body, method = body ? 'POST' : 'GET') {
     body: body && JSON.stringify(body),
   });
   const text = await response.text();
-  return text ? JSON.parse(text) : null;
+  const answer = text ? JSON.parse(text) : null;
+  if (answer?.errors) throw new Error(`${method} ${path}: ${answer.errors[0].message}`);
+  return answer;
 }
 
 const world = async (method = 'GET') => (await fetch('http://localhost:8080', { method })).json();
 
 let folder;
+let before;
 const base = () => ({ kind: 'image', model: 'seedream-5-5', key: '{{ $env.IMAGERA_API_KEY }}' });
 const saving = () => ({ save: true, project: 'https://directus.test/', token: TOKEN, folder });
 
 /** Makes a flow, runs it once and returns what its last step returned. */
 async function runFlow(trigger, options, steps, payload) {
   await world('DELETE');
+  // The free edition of Directus 12 keeps five flows.
+  if (before) await directus(`/flows/${before}`, null, 'DELETE');
   const { data: flow } = await directus('/flows', {
     name: 'Test', status: 'active', trigger, accountability: 'all', options: { async: false, return: '$last', ...options },
   });
+  before = flow.id;
   let next = null;
   for (const [index, step] of [...steps.entries()].reverse()) {
     const place = { flow: flow.id, name: step.key, position_x: 20 + 18 * index, position_y: 1, resolve: next };
@@ -134,13 +140,13 @@ const tests = {
     const { data: product } = await directus('/items/products', { name: 'blue cup' });
     const ids = ['{{ $trigger.body.keys[0] }}'];
     const prompt = 'A product photo of {{ product.name }} on a light table';
-    await runFlow('manual', { collections: ['products'], location: 'item' }, [
+    const { answer } = await runFlow('manual', { collections: ['products'], location: 'item' }, [
       { key: 'product', type: 'item-read', options: { collection: 'products', key: ids } },
       { key: 'picture', type: 'imagera', options: { ...base(), ...saving(), input_prompt: prompt } },
       { key: 'done', type: 'item-update', options: { collection: 'products', key: ids, payload: { image: '{{ picture.file }}' } } },
     ], { collection: 'products', keys: [product.id] });
     const { data: after } = await directus(`/items/products/${product.id}?fields=image.title,image.type`);
-    assert.deepEqual(after.image, { title: 'A product photo of blue cup on a light table', type: 'image/png' });
+    assert.deepEqual(after.image, { title: 'A product photo of blue cup on a light table', type: 'image/png' }, JSON.stringify(answer));
   },
   async 'a key from the environment stays out of the log of the flow'() {
     const { flow } = await run({ input_prompt: 'A bike' });
@@ -148,6 +154,11 @@ const tests = {
     const text = JSON.stringify(data);
     assert.match(text, /A bike/);
     assert.ok(!text.includes(process.env.IMAGERA_API_KEY));
+  },
+  async 'a key that is typed into the step stands in the log'() {
+    const { flow } = await run({ input_prompt: 'A bike', key: 'ima_sk_typed' });
+    const { data } = await directus(`/revisions?filter[collection][_eq]=directus_flows&filter[item][_eq]=${flow}&fields=data&limit=-1`);
+    assert.match(JSON.stringify(data.filter((row) => row.data.steps)), /ima_sk_typed/);
   },
 };
 

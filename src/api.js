@@ -80,7 +80,7 @@ async function keep(url, { project, token, folder, title }) {
   }
 }
 
-async function handler(options) {
+async function run(options) {
   const { key, model, save, project, token, folder } = options;
   if (!key) throw new Error(`The API key is missing. ${HINTS.unauthorized}`);
   if (!model) throw new Error('Choose a model first.');
@@ -109,4 +109,14 @@ async function handler(options) {
   return { request_id: id, model, cost: result.cost, url: urls[0] ?? null, urls, file: files[0] ?? null, files };
 }
 
-export default { id: 'imagera', handler };
+export default {
+  id: 'imagera',
+  async handler(options) {
+    try {
+      return await run(options);
+    } catch (error) {
+      // Directus shows an Error as {} in the log of the flow. JSON as text becomes an object there, {{ $last.message }}.
+      throw JSON.stringify({ message: error.message });
+    }
+  },
+};
