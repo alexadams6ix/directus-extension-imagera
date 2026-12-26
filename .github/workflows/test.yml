@@ -1,0 +1,59 @@
+name: Test
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  directus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        directus: ['10.13.4', '11.17.4', '12.8.0']
+    env:
+      IMAGERA_API_KEY: ima_sk_test_0000000000000000
+      ADMIN_TOKEN: a-token-for-this-test-only
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm run validate
+      - run: npm test
+      - name: Start the stand-in for the API and Directus
+        run: |
+          mkdir cert
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout cert/key.pem -out cert/cert.pem -subj /CN=test \
+            -addext 'subjectAltName=DNS:api.imagera.ai,DNS:media.test,DNS:directus.test' 2> /dev/null
+          chmod 644 cert/key.pem
+          docker network create test
+          docker run -d --name world --network test --network-alias api.imagera.ai --network-alias media.test --network-alias directus.test \
+            -p 8080:8080 -v "$PWD/cert:/cert:ro" -v "$PWD:/work:ro" -e IMAGERA_API_KEY node:24-alpine node /work/tests/world.mjs
+          docker run -d --name directus --network test -p 8055:8055 \
+            -v "$PWD/cert:/cert:ro" \
+            -v "$PWD/package.json:/directus/extensions/directus-extension-imagera/package.json:ro" \
+            -v "$PWD/dist:/directus/extensions/directus-extension-imagera/dist:ro" \
+            -e SECRET=only-for-this-test -e DB_CLIENT=sqlite3 -e DB_FILENAME=/directus/database/data.db \
+            -e ADMIN_EMAIL=admin@example.com -e ADMIN_PASSWORD=only-for-this-test -e ADMIN_TOKEN \
+            -e IMAGERA_API_KEY -e FLOWS_ENV_ALLOW_LIST=IMAGERA_API_KEY -e NODE_EXTRA_CA_CERTS=/cert/cert.pem \
+            directus/directus:${{ matrix.directus }}
+          for second in $(seq 90); do curl -sf http://localhost:8055/server/ping > /dev/null && break; sleep 1; done
+      - run: node tests/in-directus.mjs
+      - name: Look at the form
+        run: |
+          npx playwright install --with-deps --only-shell chromium
+          node tests/form-in-browser.mjs
+      - if: always()
+        run: docker logs directus 2>&1 | tail -40
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: look-${{ matrix.directus }}
+          path: look
+          if-no-files-found: ignore
