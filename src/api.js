@@ -39,14 +39,16 @@ async function call(path, { key, method = 'GET', body, headers, until = Date.now
   }
 }
 
+const pageOf = (id) => `https://platform.imagera.ai/requests?request=${encodeURIComponent(id)}`;
+
 async function finish(id, { key, minutes, until }) {
   const path = `/queue/requests/${encodeURIComponent(id)}`;
   for (let pause = 1500; ; pause = Math.min(pause * 1.25, 10_000)) {
     const state = await call(`${path}/status`, { key, until });
     if (state.status === 'COMPLETED') return { ...await call(path, { key }), cost: state.cost?.usd ?? null };
-    if (ENDED.includes(state.status)) throw new Error(`${state.error?.message ?? `The run ended as ${state.status}.`}\nRequest: ${id}`);
+    if (ENDED.includes(state.status)) throw new Error(`${state.error?.message ?? `The run ended as ${state.status}.`} ${pageOf(id)}`);
     if (Date.now() + pause > until) {
-      throw new Error(`Still running after ${minutes} minutes. The run goes on without this step, you find it at https://platform.imagera.ai/requests\nRequest: ${id}`);
+      throw new Error(`Still running after ${minutes} minutes. The run goes on without this step: ${pageOf(id)}`);
     }
     await sleep(pause);
   }
@@ -82,8 +84,9 @@ async function run(options) {
   if (wrong.length) throw new Error(wrong.join('\n'));
   const most = Number(options.limit);
   if (most > 0) {
-    const { usd } = await call(`/estimate/${name}`, { key, method: 'POST', body: input });
-    if (usd > most) throw new Error(`This run would cost $${usd}, and the step may spend $${most} at most. Nothing was charged.`);
+    // When a backup server takes over, a run can cost more than its price, up to held_usd.
+    const { usd, held_usd: highest = usd } = await call(`/estimate/${name}`, { key, method: 'POST', body: input });
+    if (highest > most) throw new Error(`This run could cost $${highest}, and the step may spend $${most} at most. Nothing was charged.`);
   }
 
   // If the answer gets lost, the second try with the same key returns the first run, and it is charged once.

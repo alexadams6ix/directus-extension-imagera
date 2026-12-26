@@ -8,7 +8,7 @@ const KINDS = { image: 'Picture', video: 'Video', audio: 'Voice, music or sound'
 /** The content filter stays on, so its switches are not offered. */
 const FILTERS = ['enable_safety_checker', 'nsfw_checker', 'safety_tolerance'];
 const FIRST = ['prompt', 'text', 'image_urls', 'aspect_ratio', 'size', 'resolution', 'duration'];
-const CAPITALS = { url: 'URL', urls: 'URLs', id: 'ID', fps: 'FPS', bpm: 'BPM', '3d': '3D' };
+const SPELLED = { url: 'URL', urls: 'URLs', id: 'ID', fps: 'FPS', bpm: 'BPM', '3d': '3D' };
 
 const answers = shallowRef({});
 const asked = {};
@@ -57,7 +57,8 @@ const show = (value) => (value === true ? 'Yes' : value === false ? 'No' : Strin
 
 /** One setting of a model. Each can also take a value from the flow, such as {{ $trigger.payload.title }}. */
 function settingField(name, rule, required) {
-  const label = name.split('_').map((word) => CAPITALS[word] ?? word[0].toUpperCase() + word.slice(1)).join(' ');
+  const words = name.split('_').map((word) => SPELLED[word] ?? word).join(' ');
+  const label = words[0].toUpperCase() + words.slice(1);
   const types = [rule.type].flat();
   const preset = rule.default ?? '';
   const placeholder = preset === '' || typeof preset === 'object' ? undefined : `Default: ${show(preset)}`;

@@ -1,7 +1,7 @@
 // The world around Directus in the tests, on one server with three names: api.imagera.ai answers like the real API but costs
 // nothing, media.test holds the finished files, and directus.test is the public address of the project under test.
-// A sign in the prompt decides what happens: [slow] never ends, [fail] fails, [busy] has no free place at first, [lost]
-// starts the run but its first answer never arrives.
+// A sign in the prompt decides what happens: [slow] never ends, [fail] fails, [busy] has no free place at first, [backup]
+// can cost more than its price, [lost] starts the run but its first answer never arrives.
 import { readFileSync } from 'node:fs';
 import { createServer as createPlainServer, request as ask } from 'node:http';
 import { createServer } from 'node:https';
@@ -40,7 +40,7 @@ function api(request, response, path, body) {
   if (model) {
     const errors = check(model.input_schema, body);
     if (errors.length) return problem(422, 'invalid_request', 'The input does not fit the model.', { errors });
-    if (path.startsWith('/v1/estimate/')) return send(200, { model: model.id, usd: 0.056, currency: 'usd', credits: 25 });
+    if (path.startsWith('/v1/estimate/')) return send(200, { model: model.id, usd: 0.056, currency: 'usd', credits: 25, ...(body.prompt?.includes('[backup]') && { held_usd: 0.08 }) });
     const text = String(body.prompt ?? body.text);
     if (text.includes('[busy]') && calls.filter((call) => call.body?.prompt === body.prompt).length === 1) {
       return problem(429, 'concurrency_limit_reached', 'Too many runs at once.', {}, { 'retry-after': '1' });

@@ -99,6 +99,11 @@ const tests = {
     const { answer } = await run({ input_prompt: 'A bike', limit: '0.06' });
     assert.equal(answer.urls.length, 2);
   },
+  async 'the limit counts what a run can cost at most'() {
+    const result = await run({ input_prompt: 'A bike [backup]', limit: '0.06' });
+    assert.equal(result.runs.length, 0);
+    assert.match(said(result), /\$0\.08/);
+  },
   async 'a failed run says why'() {
     assert.match(said(await run({ input_prompt: 'A bike [fail]' })), /could not finish.*req_1/s);
   },
