@@ -61,4 +61,5 @@ test('what is wrong is named, one line for each setting', () => {
   ]);
   assert.deepEqual(findWrong({ ...good, prompt: 'A very long cat', seed: -1 }, schema), ['prompt: has 15 letters, the model takes 10', 'seed: -1 is too low, it starts at 0']);
   assert.deepEqual(findWrong({ ...good, seed: Number('x') }, schema), ['seed: has to be a number']);
+  assert.deepEqual(findWrong({ ...good, seed: 1.5 }, schema), ['seed: 1.5 has to be a whole number']);
 });

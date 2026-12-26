@@ -1,13 +1,13 @@
 // Opens the step in the flow editor of a real Directus, uses its form with the mouse and looks at what was saved.
 //   node tests/form-in-browser.mjs            the test, with the models of tests/models.json
-//   node tests/form-in-browser.mjs pictures   the pictures of the readme, with the public list of the API
+//   node tests/form-in-browser.mjs picture    the picture of the readme, with the public list of the API
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const PROJECT = 'http://localhost:8055';
 const MODELS = JSON.parse(readFileSync(new URL('./models.json', import.meta.url)));
-const forPictures = process.argv[2] === 'pictures';
+const forReadme = process.argv[2] === 'picture';
 
 async function directus(path, body, method = body ? 'POST' : 'GET') {
   const headers = { authorization: `Bearer ${process.env.ADMIN_TOKEN}`, 'content-type': 'application/json' };
@@ -31,7 +31,7 @@ async function makeFlow(name, options, steps) {
 
 mkdirSync('look', { recursive: true });
 const browser = await chromium.launch();
-const page = await browser.newPage(forPictures
+const page = await browser.newPage(forReadme
   ? { viewport: { width: 1360, height: 1000 }, deviceScaleFactor: 2 }
   : { viewport: { width: 1280, height: 1900 } });
 const wrong = [];
@@ -59,7 +59,7 @@ await page.locator('button[type=submit]').first().click();
 await page.waitForURL((url) => !url.pathname.includes('login'));
 await closeQuestions();
 
-if (forPictures) {
+if (forReadme) {
   const ids = ['{{ $trigger.body.keys[0] }}'];
   const flow = await makeFlow('Product pictures', { collections: ['products'], location: 'item' }, [
     { name: 'Read the product', key: 'product', type: 'item-read', options: { collection: 'products', key: ids } },
@@ -68,10 +68,6 @@ if (forPictures) {
     } },
     { name: 'Save it with the product', key: 'done', type: 'item-update', options: { collection: 'products', key: ids, payload: { image: '{{ picture.file }}' } } },
   ]);
-  await open(flow.id, 'Make the picture');
-  await closeQuestions();
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: 'look/flow.png' });
   await open(`${flow.id}/${flow.picture}`, 'Prompt');
   await closeQuestions();
   await page.waitForTimeout(800);
@@ -96,14 +92,13 @@ await closeQuestions();
 
 const labels = async () => (await page.locator('.field .field-name').allInnerTexts()).map((text) => text.replace('*', '').trim());
 const line = (label) => page.locator('.field').filter({ has: page.locator('.field-name', { hasText: new RegExp(`^\\s*${label}\\s*\\*?\\s*$`) }) }).first();
-/** Opens a dropdown and returns its rows. */
+/** Chooses a row of a dropdown and returns all its rows. */
 async function choose(label, choice) {
   await line(label).locator('.v-input, .v-select, [role=combobox]').first().click();
   await page.waitForTimeout(400);
   const rows = page.locator('.v-menu-popper .v-list-item, .v-menu-content .v-list-item, [role=listbox] [role=option]');
   const names = (await rows.allInnerTexts()).map((text) => text.trim());
-  if (choice) await rows.filter({ hasText: new RegExp(`^\\s*${choice}\\s*$`) }).first().click();
-  else await page.keyboard.press('Escape');
+  await rows.filter({ hasText: new RegExp(`^\\s*${choice}\\s*$`) }).first().click();
   await page.waitForTimeout(400);
   return names;
 }
@@ -117,7 +112,7 @@ await page.screenshot({ path: 'look/picture.png' });
 
 await line('Prompt').locator('textarea').fill('A red bike by a lake');
 assert.deepEqual((await choose('Size', '2K')).filter((name) => /^\dK|^1\.5K/.test(name)), ['1K', '1.5K', '2K', '3K']);
-const models = await choose('Model');
+const models = await choose('Model', 'Seedream 5.5');
 console.log(models.join(' | '));
 assert.ok(models.includes('Seedream 5.5 Edit') && !models.includes('Locked'), 'a model that needs an agreement is not offered');
 await line('Files').locator('.v-checkbox, [role=checkbox]').first().click();

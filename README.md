@@ -2,9 +2,9 @@
 
 A step for Directus Flows that makes pictures, videos, voices, music and 3D models with AI, and keeps them in your files.
 
-![The step in the flow editor: a model is chosen, below it stand its settings](https://raw.githubusercontent.com/alexadams6ix/directus-extension-imagera/main/pictures/form.png)
+![The step in the flow editor: a model is chosen, below it stand its settings](https://raw.githubusercontent.com/alexadams6ix/directus-extension-imagera/main/pictures/form.jpg)
 
-- More than 400 models in one list. The form shows the settings of the model you choose, and from which price it runs.
+- About 400 models in one list. The form shows the settings of the model you choose, and from which price it runs.
 - Every setting can take values from the flow, for example `A photo of {{ $trigger.payload.name }}`.
 - Finished files land in a folder of your project. The step returns their ids.
 - You can say how much a run may cost. The step then asks for the price first and stops if it is higher.
@@ -36,7 +36,7 @@ Leave "Asynchronous" on in the trigger. A picture takes seconds, a video can tak
 
 ## Keep the files
 
-Switch **Files** on, and the step asks for two things: the address of your project, which is filled in already and has to start with https, and an access token. Make a user for this whose policy may create and read files, and give that user a static token. A file gets the prompt as its title, or the title you type, and the tag `ai-generated`.
+Switch **Files** on, and the step asks for two things: the address of your project, which is filled in already and has to start with https, and an access token. Make a user for this whose role or policy may create and read files, and give that user a static token. A file gets the prompt as its title, or the title you type, and the tag `ai-generated`.
 
 With **Files** off you get links. They stop working after a year at the latest, so save what you want to keep.
 
@@ -69,7 +69,7 @@ Then type `{{ $env.IMAGERA_API_KEY }}` as the API key. Directus also hides the k
 
 ## Pictures you send along
 
-Some models start from a picture or a film. They need an address that everybody can open. Files in Directus are private at first: `https://your-project/assets/<id>` works once the Public policy may read that file.
+Some models start from a picture or a film. They need an address that everybody can open. Files in Directus are private at first: `https://your-project/assets/<id>` works once you allow public access to that file.
 
 ## Good to know
 

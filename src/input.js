@@ -30,6 +30,7 @@ const among = (value, choices) => choices.some((choice) => String(choice).toLowe
 function problemOf(value, rule) {
   if (rule.enum) return among(value, rule.enum) || rule['x-acceptedAliases'] ? null : `${value} is not offered. Choose from ${rule.enum.slice(0, 20).join(', ')}${rule.enum.length > 20 ? ' …' : ''}`;
   if (Number.isNaN(value)) return 'has to be a number';
+  if (rule.type === 'integer' && !Number.isInteger(value)) return `${value} has to be a whole number`;
   if (value < rule.minimum) return `${value} is too low, it starts at ${rule.minimum}`;
   if (value > rule.maximum) return `${value} is too high, it ends at ${rule.maximum}`;
   const [size, unit, least, most] = Array.isArray(value) ? [value.length, 'entries', rule.minItems, rule.maxItems] : [value.length, 'letters', rule.minLength, rule.maxLength];

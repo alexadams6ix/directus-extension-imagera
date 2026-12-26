@@ -50,7 +50,7 @@ jobs:
         run: |
           npx playwright install --with-deps --only-shell chromium
           node tests/form-in-browser.mjs
-          node tests/form-in-browser.mjs pictures
+          node tests/form-in-browser.mjs picture
       - if: always()
         run: docker logs directus 2>&1 | tail -40
       - if: always()
