@@ -121,9 +121,11 @@ function options({ kind = 'image', model, save }) {
       note: 'Off: the step returns links to the files.',
     }),
     ...(save ? [
-      field('project', 'Address of this project', { required: true, width: 'half', preset: location.href.split('/admin')[0] }),
+      field('project', 'Address of this project', {
+        required: true, width: 'half', preset: location.href.split('/admin')[0], note: 'It has to start with https.',
+      }),
       field('token', 'Access token', {
-        required: true, width: 'half', options: { masked: true }, note: 'The static token of a user who may add files.',
+        required: true, width: 'half', options: { masked: true }, note: 'The static token of a user who may create and read files.',
       }),
       field('folder', 'Folder', { type: 'uuid', width: 'half', interface: 'system-folder' }),
       field('title', 'Title', { width: 'half', options: { placeholder: 'Default: the prompt' } }),

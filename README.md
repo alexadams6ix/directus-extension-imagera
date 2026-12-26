@@ -36,7 +36,7 @@ Leave "Asynchronous" on in the trigger. A picture takes seconds, a video can tak
 
 ## Keep the files
 
-Switch **Files** on, and the step asks for two things: the address of your project, which is filled in already, and an access token. Make a user for this whose policy may create and read files, and give that user a static token. A file gets the prompt as its title, or the title you type, and the tag `ai-generated`.
+Switch **Files** on, and the step asks for two things: the address of your project, which is filled in already and has to start with https, and an access token. Make a user for this whose policy may create and read files, and give that user a static token. A file gets the prompt as its title, or the title you type, and the tag `ai-generated`.
 
 With **Files** off you get links. They stop working after a year at the latest, so save what you want to keep.
 

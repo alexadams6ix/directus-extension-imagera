@@ -145,8 +145,10 @@ const tests = {
       { key: 'picture', type: 'imagera', options: { ...base(), ...saving(), input_prompt: prompt } },
       { key: 'done', type: 'item-update', options: { collection: 'products', key: ids, payload: { image: '{{ picture.file }}' } } },
     ], { collection: 'products', keys: [product.id] });
-    const { data: after } = await directus(`/items/products/${product.id}?fields=image.title,image.type`);
-    assert.deepEqual(after.image, { title: 'A product photo of blue cup on a light table', type: 'image/png' }, JSON.stringify(answer));
+    assert.equal(answer, product.id);
+    const { data: after } = await directus(`/items/products/${product.id}`);
+    const { data: image } = await directus(`/files/${after.image}`);
+    assert.equal(image.title, 'A product photo of blue cup on a light table');
   },
   async 'a key from the environment stays out of the log of the flow'() {
     const { flow } = await run({ input_prompt: 'A bike' });

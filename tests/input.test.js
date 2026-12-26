@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toInput } from '../src/input.js';
+import { findWrong, toInput } from '../src/input.js';
 
 const properties = {
   prompt: { type: 'string' },
@@ -40,4 +40,25 @@ test('settings as JSON, as text or as an object', () => {
   assert.deepEqual(input({ input: { prompt: 'A', duration: '3' } }), { prompt: 'A', duration: 3 });
   assert.deepEqual(input({ input: '{"prompt":"A"}', input_size: '2K' }), { prompt: 'A', size: '2K' });
   assert.deepEqual(input({ input: '' }), {});
+});
+
+test('what is wrong is named, one line for each setting', () => {
+  const schema = {
+    required: ['prompt', 'image_urls'],
+    properties: {
+      prompt: { type: 'string', minLength: 5, maxLength: 10 },
+      image_urls: { type: 'array', minItems: 1, maxItems: 2 },
+      size: { enum: ['1K', '2K'] },
+      voice: { enum: ['Talia'], 'x-acceptedAliases': { Sarah: 'Talia' } },
+      seed: { type: 'integer', minimum: 0, maximum: 9 },
+    },
+  };
+  const good = { prompt: 'A cat', image_urls: ['a', 'b'], size: '2k', voice: 'Sarah', seed: 0 };
+  assert.deepEqual(findWrong(good, schema), []);
+  assert.deepEqual(findWrong({ size: '9K' }, schema), ['prompt: is missing', 'image_urls: is missing', 'size: 9K is not offered. Choose from 1K, 2K']);
+  assert.deepEqual(findWrong({ ...good, prompt: 'Cat', image_urls: ['a', 'b', 'c'], seed: 10 }, schema), [
+    'prompt: needs at least 5 letters', 'image_urls: has 3 entries, the model takes 2', 'seed: 10 is too high, it ends at 9',
+  ]);
+  assert.deepEqual(findWrong({ ...good, prompt: 'A very long cat', seed: -1 }, schema), ['prompt: has 15 letters, the model takes 10', 'seed: -1 is too low, it starts at 0']);
+  assert.deepEqual(findWrong({ ...good, seed: Number('x') }, schema), ['seed: has to be a number']);
 });

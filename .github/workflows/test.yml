@@ -46,6 +46,7 @@ jobs:
           for second in $(seq 90); do curl -sf http://localhost:8055/server/ping > /dev/null && break; sleep 1; done
       - run: node tests/in-directus.mjs
       - name: Look at the form
+        if: ${{ !cancelled() }}
         run: |
           npx playwright install --with-deps --only-shell chromium
           node tests/form-in-browser.mjs
