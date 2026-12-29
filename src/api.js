@@ -94,7 +94,9 @@ async function run(options) {
   const { request_id: id } = await call(`/queue/${name}`, { key, method: 'POST', body: input, headers: { 'Idempotency-Key': once }, until });
   const result = await finish(id, { key, minutes, until });
 
-  const urls = ['images', 'videos', 'audio', 'files'].flatMap((kind) => result[kind] ?? []).map(({ url }) => url);
+  // The extras are what a model makes beside its result when asked, such as the last frame of a clip.
+  const made = [...['images', 'videos', 'audio', 'files'].flatMap((kind) => result[kind] ?? []), ...Object.values(result.extras ?? {})];
+  const urls = made.map(({ url }) => url);
   const title = String(options.title || input.prompt || input.text || model).slice(0, 100);
   const files = [];
   if (save) for (const url of urls) files.push(await keep(url, { project, token, folder, title }));
