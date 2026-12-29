@@ -1,6 +1,6 @@
 {
   "name": "directus-extension-imagera",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Make pictures, videos, voices and music in a Flow and keep them in your files.",
   "icon": "auto_awesome",
   "keywords": [
