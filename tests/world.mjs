@@ -58,7 +58,7 @@ function api(request, response, path, body) {
   if (!run) return problem(404, 'not_found', 'There is nothing here.');
   if (!isStatus) {
     const list = { image: 'images', video: 'videos', audio: 'audio' }[run.model.output_type];
-    return send(200, { request_id: id, [list]: [1, 2].map((n) => ({ url: `https://media.test/${id}-${n}.png?signature=abc` })) });
+    return send(200, { request_id: id, [list]: [1, 2].map((n) => ({ url: `https://media.test/${id}-${n}.png?signature=abc` })), ...(run.text.includes('[last frame]') && { extras: { last_frame: { url: `https://media.test/${id}-last.png?signature=abc` } } }) });
   }
   run.looks += 1;
   if (run.text.includes('[slow]') || run.looks < 2) return send(200, { status: 'IN_PROGRESS' });

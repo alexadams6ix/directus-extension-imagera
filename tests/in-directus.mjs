@@ -85,6 +85,12 @@ const tests = {
     assert.equal(runs.length, 1);
     assert.equal(answer.urls.length, 2);
   },
+  async 'a file beside the result comes last'() {
+    const { answer } = await run({ input_prompt: 'A kite [last frame]' });
+    assert.equal(answer.urls.length, 3);
+    assert.match(answer.urls[2], /-last\.png/);
+    assert.equal(answer.url, answer.urls[0]);
+  },
   async 'a busy API is asked again'() {
     const { answer, runs } = await run({ input_prompt: 'A bike [busy]' });
     assert.equal(runs.length, 1);
